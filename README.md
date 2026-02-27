@@ -438,121 +438,32 @@ uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
 
 ## Future Enhancements
 
-### Queue Worker Model with Redis/Celery
+### Potential Improvements
 
-For production deployment with concurrent request handling:
+1. **Database Integration**: Add PostgreSQL/SQLite for job persistence
+2. **User Authentication**: Add API key authentication
+3. **Rate Limiting**: Implement request throttling
+4. **Caching**: Cache analysis results for identical documents
+5. **Multi-model Support**: Allow users to select different LLM models
+6. **Batch Processing**: Support multiple document uploads
+7. **Export Options**: PDF/Word report generation
+8. **Advanced Analytics**: Trend analysis across multiple documents
 
-#### Option 1: Redis Queue (Lightweight)
+### Production Deployment (Linux/Docker)
 
-**Install**:
-```bash
-pip install redis rq
-```
+For production deployments on Linux servers or Docker, you can implement queue workers:
 
-**Update `main.py`**:
-```python
-from redis import Redis
-from rq import Queue
+**Option 1: Redis Queue**
+- Lightweight Python-native solution
+- Good for small-medium scale
+- Requires Redis server
 
-redis_conn = Redis(host='localhost', port=6379)
-job_queue = Queue('financial_analysis', connection=redis_conn)
+**Option 2: Celery**
+- Enterprise-grade task queue
+- Advanced features (scheduling, routing)
+- Requires Redis or RabbitMQ
 
-@app.post("/analyze")
-async def enqueue_analysis(file: UploadFile, query: str):
-    job = job_queue.enqueue(
-        run_crew,
-        query=query,
-        file_path=file_path,
-        job_timeout='30m'
-    )
-    return {"job_id": job.id}
-```
-
-**Run Worker**:
-```bash
-rq worker financial_analysis
-```
-
----
-
-#### Option 2: Celery (Production-Grade)
-
-**Install**:
-```bash
-pip install celery redis
-```
-
-**Create `celery_app.py`**:
-```python
-from celery import Celery
-
-celery_app = Celery(
-    'financial_analyzer',
-    broker='redis://localhost:6379/0',
-    backend='redis://localhost:6379/0'
-)
-
-@celery_app.task
-def analyze_document_task(file_path: str, query: str):
-    return run_crew(query=query, file_path=file_path)
-```
-
-**Update `main.py`**:
-```python
-from celery_app import analyze_document_task
-
-@app.post("/analyze")
-async def enqueue_analysis(file: UploadFile, query: str):
-    task = analyze_document_task.delay(file_path, query)
-    return {"job_id": task.id}
-
-@app.get("/result/{job_id}")
-async def get_result(job_id: str):
-    task = analyze_document_task.AsyncResult(job_id)
-    if task.ready():
-        return {"status": "completed", "result": task.result}
-    return {"status": "running"}
-```
-
-**Run Worker**:
-```bash
-celery -A celery_app worker --loglevel=info
-```
-
----
-
-#### Option 3: RabbitMQ + Celery (Enterprise)
-
-**Install**:
-```bash
-pip install celery[amqp]
-```
-
-**Configuration**:
-```python
-celery_app = Celery(
-    'financial_analyzer',
-    broker='amqp://guest:guest@localhost:5672//',
-    backend='rpc://'
-)
-```
-
-**Benefits**:
-- Message persistence
-- Better reliability
-- Advanced routing
-- Monitoring with Flower
-
----
-
-### Scaling Recommendations
-
-1. **Horizontal Scaling**: Run multiple worker processes
-2. **Load Balancing**: Use nginx/HAProxy for API
-3. **Caching**: Redis for result caching
-4. **Database**: PostgreSQL for job persistence
-5. **Monitoring**: Prometheus + Grafana
-6. **Logging**: ELK stack or Loki
+**Note**: These require Linux/Docker environment as Redis doesn't run natively on Windows.
 
 ---
 

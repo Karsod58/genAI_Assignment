@@ -1,0 +1,21 @@
+# Core web framework
+fastapi>=0.100.0
+uvicorn>=0.23.0
+
+# Environment variables
+python-dotenv>=1.0.0
+
+# File upload handling
+python-multipart>=0.0.6
+
+# PDF reading (pure Python, no compilation)
+pypdf>=3.0.0
+
+# CrewAI framework (will install its own dependencies)
+crewai>=0.28.0
+
+# CrewAI tools for search
+crewai-tools>=0.2.0
+
+# Type hints (if needed by FastAPI)
+typing-extensions>=4.0.0

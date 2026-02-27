@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Document Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .form-group {
+            margin-bottom: 25px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+        input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            background: #f8f9ff;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        input[type="file"]:hover {
+            border-color: #764ba2;
+            background: #f0f1ff;
+        }
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            resize: vertical;
+            min-height: 100px;
+            transition: border-color 0.3s;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+        .status.show {
+            display: block;
+        }
+        .status.queued {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            color: #856404;
+        }
+        .status.running {
+            background: #d1ecf1;
+            border: 1px solid #17a2b8;
+            color: #0c5460;
+        }
+        .status.completed {
+            background: #d4edda;
+            border: 1px solid #28a745;
+            color: #155724;
+        }
+        .status.failed {
+            background: #f8d7da;
+            border: 1px solid #dc3545;
+            color: #721c24;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            white-space: pre-wrap;
+            font-size: 14px;
+            line-height: 1.6;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 3px solid rgba(0,0,0,0.1);
+            border-radius: 50%;
+            border-top-color: #667eea;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Financial Document Analyzer</h1>
+        <p class="subtitle">Upload a financial PDF and get AI-powered insights</p>
+        
+        <form id="analyzeForm">
+            <div class="form-group">
+                <label for="file">Select PDF Document</label>
+                <input type="file" id="file" name="file" accept=".pdf" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="query">Analysis Query</label>
+                <textarea id="query" name="query" placeholder="What would you like to know about this document?">Analyze this financial document for investment insights</textarea>
+            </div>
+            
+            <button type="submit" id="submitBtn">Analyze Document</button>
+        </form>
+        
+        <div id="status" class="status"></div>
+        <div id="result" class="result" style="display: none;"></div>
+    </div>
+
+    <script>
+        const form = document.getElementById('analyzeForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const statusDiv = document.getElementById('status');
+        const resultDiv = document.getElementById('result');
+        let pollInterval;
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const fileInput = document.getElementById('file');
+            const queryInput = document.getElementById('query');
+            
+            if (!fileInput.files[0]) {
+                alert('Please select a PDF file');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            formData.append('query', queryInput.value);
+            
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Uploading...';
+            resultDiv.style.display = 'none';
+            
+            try {
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.job_id) {
+                    showStatus('queued', `Job queued: ${data.job_id}`);
+                    pollResult(data.job_id);
+                } else {
+                    showStatus('failed', 'Failed to queue job');
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Analyze Document';
+                }
+            } catch (error) {
+                showStatus('failed', `Error: ${error.message}`);
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Analyze Document';
+            }
+        });
+
+        function showStatus(type, message) {
+            statusDiv.className = `status show ${type}`;
+            const spinner = type === 'running' || type === 'queued' ? '<span class="spinner"></span>' : '';
+            statusDiv.innerHTML = spinner + message;
+        }
+
+        async function pollResult(jobId) {
+            pollInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`/result/${jobId}`);
+                    const data = await response.json();
+                    
+                    if (data.status === 'running') {
+                        showStatus('running', 'Analysis in progress...');
+                    } else if (data.status === 'completed') {
+                        clearInterval(pollInterval);
+                        showStatus('completed', 'Analysis completed!');
+                        resultDiv.textContent = data.analysis;
+                        resultDiv.style.display = 'block';
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = 'Analyze Document';
+                    } else if (data.status === 'failed') {
+                        clearInterval(pollInterval);
+                        showStatus('failed', `Analysis failed: ${data.error}`);
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = 'Analyze Document';
+                    }
+                } catch (error) {
+                    clearInterval(pollInterval);
+                    showStatus('failed', `Error checking status: ${error.message}`);
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Analyze Document';
+                }
+            }, 2000);
+        }
+    </script>
+</body>
+</html>

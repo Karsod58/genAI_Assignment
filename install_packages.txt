@@ -1,0 +1,25 @@
+# Run these commands one by one in your terminal:
+
+# 1. Update pip first
+python -m pip install --upgrade pip
+
+# 2. Install core packages
+pip install fastapi==0.110.3
+pip install uvicorn==0.29.0
+pip install python-dotenv==1.0.0
+pip install python-multipart==0.0.9
+
+# 3. Install pydantic (required by fastapi)
+pip install pydantic==2.7.0
+
+# 4. Install crewai (this will install its dependencies)
+pip install crewai==0.130.0
+
+# 5. If crewai fails, try without version constraint
+pip install crewai
+
+# 6. Install crewai-tools
+pip install crewai-tools==0.47.1
+
+# 7. Run the app
+python main.py
